@@ -679,6 +679,10 @@ static NSColor *OpenTamerGraphColor(NSUInteger index) {
 @property(nonatomic, strong) NSImage *statusIcon;
 @property(nonatomic, assign) BOOL menuVisible;
 @property(nonatomic, assign) BOOL needsMenuRebuild;
+@property(nonatomic, copy) NSString *lastTheme;
+@property(nonatomic, copy) NSString *lastStatusTitle;
+@property(nonatomic, assign) BOOL lastShowMenuBarIcon;
+@property(nonatomic, assign) BOOL hasStatusTitleState;
 @end
 
 @implementation OpenTamerMenuBarController
@@ -719,14 +723,17 @@ static NSColor *OpenTamerGraphColor(NSUInteger index) {
     [self pruneHiddenGraphAppKeys];
 
     if (@available(macOS 10.14, *)) {
-        NSAppearance *appAppearance = nil;
         NSString *theme = [self stringPreference:@"theme" fallback:@"system"];
-        if ([theme isEqualToString:@"dark"]) {
-            appAppearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
-        } else if ([theme isEqualToString:@"light"]) {
-            appAppearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
+        if (![theme isEqualToString:self.lastTheme]) {
+            self.lastTheme = theme;
+            NSAppearance *appAppearance = nil;
+            if ([theme isEqualToString:@"dark"]) {
+                appAppearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+            } else if ([theme isEqualToString:@"light"]) {
+                appAppearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
+            }
+            NSApp.appearance = appAppearance;
         }
-        NSApp.appearance = appAppearance;
     }
 
     [self updateStatusTitle];
@@ -741,11 +748,9 @@ static NSColor *OpenTamerGraphColor(NSUInteger index) {
         return;
     }
 
-    if (self.menuVisible) {
-        self.needsMenuRebuild = YES;
-    } else {
-        [self rebuildMenu];
-    }
+    // Defer NSMenu reconstruction until the menu is actually opened to avoid
+    // unnecessary AppKit/WindowServer work on every background stats tick.
+    self.needsMenuRebuild = YES;
 }
 
 - (BOOL)managementEnabled {
@@ -1025,15 +1030,7 @@ static NSColor *OpenTamerGraphColor(NSUInteger index) {
         return;
     }
 
-    button.accessibilityLabel = @"OpenTamer";
-    button.accessibilityIdentifier = @"OpenTamerStatusItem";
     BOOL showIcon = [self showMenuBarIcon];
-    button.image = showIcon ? [self openTamerStatusIcon] : nil;
-    button.imagePosition = showIcon ? NSImageLeft : NSNoImage;
-    button.alignment = NSTextAlignmentCenter;
-    button.target = self;
-    button.action = @selector(togglePrimaryPopover:);
-
     NSString *title = nil;
     if (![self managementEnabled]) {
         title = @"Off";
@@ -1042,6 +1039,23 @@ static NSColor *OpenTamerGraphColor(NSUInteger index) {
     } else {
         title = [self formattedPercent:[self totalCPU]];
     }
+
+    if (self.hasStatusTitleState &&
+        self.lastShowMenuBarIcon == showIcon &&
+        [self.lastStatusTitle isEqualToString:title]) {
+        return;
+    }
+    self.hasStatusTitleState = YES;
+    self.lastShowMenuBarIcon = showIcon;
+    self.lastStatusTitle = title;
+
+    button.accessibilityLabel = @"OpenTamer";
+    button.accessibilityIdentifier = @"OpenTamerStatusItem";
+    button.image = showIcon ? [self openTamerStatusIcon] : nil;
+    button.imagePosition = showIcon ? NSImageLeft : NSNoImage;
+    button.alignment = NSTextAlignmentCenter;
+    button.target = self;
+    button.action = @selector(togglePrimaryPopover:);
     button.attributedTitle = [self statusTitleWithText:title];
     button.toolTip = @"OpenTamer";
 }
@@ -2169,6 +2183,9 @@ static NSColor *OpenTamerGraphColor(NSUInteger index) {
 - (void)menuWillOpen:(NSMenu *)menu {
     if (menu == self.mainMenu) {
         self.menuVisible = YES;
+        if (self.needsMenuRebuild) {
+            [self rebuildMenu];
+        }
     }
 }
 
