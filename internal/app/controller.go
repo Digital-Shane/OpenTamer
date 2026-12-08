@@ -116,6 +116,11 @@ func NewController(store config.Store, updater MenuBarUpdater, adapters Adapters
 func (controller *Controller) Start(ctx context.Context) {
 	controller.Refresh()
 
+	var activationEvents <-chan struct{}
+	if notifier, ok := controller.applications.(AppActivationNotifier); ok {
+		activationEvents = notifier.ActivationEvents()
+	}
+
 	go func() {
 		ticker := time.NewTicker(controller.refreshInterval())
 		defer ticker.Stop()
@@ -124,6 +129,8 @@ func (controller *Controller) Start(ctx context.Context) {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
+				controller.Refresh()
+			case <-activationEvents:
 				controller.Refresh()
 			}
 		}

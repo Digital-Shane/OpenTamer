@@ -1,13 +1,46 @@
 package appkit
 
-import "github.com/Digital-Shane/open-tamer/internal/core"
+import (
+	"sync"
+
+	"github.com/Digital-Shane/open-tamer/internal/core"
+)
 
 type ApplicationObserver struct {
-	appKit AppKitObserver
+	appKit           AppKitObserver
+	activationOnce   sync.Once
+	activationEvents chan struct{}
 }
 
 func NewApplicationObserver(appKit AppKitObserver) *ApplicationObserver {
 	return &ApplicationObserver{appKit: appKit}
+}
+
+// ActivationEvents emits a coalesced signal whenever macOS activates an app.
+func (observer *ApplicationObserver) ActivationEvents() <-chan struct{} {
+	observer.activationOnce.Do(func() {
+		ch := make(chan struct{}, 1)
+		observer.activationEvents = ch
+		if observer.appKit == nil {
+			return
+		}
+		events := observer.appKit.Events()
+		if events == nil {
+			return
+		}
+		go func() {
+			for event := range events {
+				if event.Kind != AppEventActivated {
+					continue
+				}
+				select {
+				case ch <- struct{}{}:
+				default:
+				}
+			}
+		}()
+	})
+	return observer.activationEvents
 }
 
 func (observer *ApplicationObserver) AppProcessHints() ([]core.AppProcessHint, error) {
