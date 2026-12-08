@@ -5,6 +5,7 @@ import (
 	"math"
 	"os"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/Digital-Shane/open-tamer/internal/config"
@@ -137,6 +138,7 @@ func (controller *Controller) Refresh() {
 		log.Printf("OpenTamer action failure: %s", failure.Error())
 	}
 	applyControlFailures(&result, &runtimeState, groups, failures)
+	controller.syncTimeMachineBoost(cfg, groups)
 
 	statsDirty := false
 	for _, action := range result.Actions {
@@ -183,6 +185,37 @@ func (controller *Controller) Refresh() {
 			log.Printf("OpenTamer UI update warning: %v", err)
 		}
 	}
+}
+
+func (controller *Controller) syncTimeMachineBoost(cfg config.Config, groups []core.AppGroup) {
+	if controller.timeMachine == nil {
+		return
+	}
+	wantBoost := cfg.Preferences.ManagementEnabled && cfg.Preferences.TimeMachineBoost && backupdActive(groups)
+	controller.mu.Lock()
+	active := controller.timeMachineBoostActive
+	controller.mu.Unlock()
+	if wantBoost == active {
+		return
+	}
+	if err := controller.timeMachine.SetTimeMachineBoost(wantBoost); err != nil {
+		log.Printf("OpenTamer Time Machine boost warning: %v", err)
+		return
+	}
+	controller.mu.Lock()
+	controller.timeMachineBoostActive = wantBoost
+	controller.mu.Unlock()
+}
+
+func backupdActive(groups []core.AppGroup) bool {
+	for _, group := range groups {
+		for _, process := range group.Processes {
+			if strings.EqualFold(process.Name, "backupd") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (controller *Controller) refreshInterval() time.Duration {

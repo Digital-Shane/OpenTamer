@@ -28,6 +28,7 @@ type Controller struct {
 	audio        AudioActivityObserver
 	system       core.SystemPolicyObserver
 	notifier     Notifier
+	timeMachine  TimeMachineBooster
 	scheduler    *apppolicy.Scheduler
 	cpu          *observe.CPUUsageCalculator
 	systemCPU    *observe.SystemCPUCalculator
@@ -49,9 +50,10 @@ type Controller struct {
 	lastStatuses       map[string]core.AppStatus
 	lastTotalCPU       float64
 	systemHighCPUSince time.Time
-	lastRuntimeSaveAt  time.Time
-	lastStatsSaveAt    time.Time
-	launchedAt         time.Time
+	lastRuntimeSaveAt      time.Time
+	lastStatsSaveAt        time.Time
+	launchedAt             time.Time
+	timeMachineBoostActive bool
 }
 
 func NewController(store config.Store, updater MenuBarUpdater, adapters Adapters) (*Controller, error) {
@@ -90,6 +92,7 @@ func NewController(store config.Store, updater MenuBarUpdater, adapters Adapters
 		audio:        adapters.Audio,
 		system:       adapters.SystemPolicy,
 		notifier:     adapters.Notifier,
+		timeMachine:  adapters.TimeMachine,
 		scheduler:    apppolicy.NewScheduler(),
 		cpu:          observe.NewCPUUsageCalculator(),
 		systemCPU:    &observe.SystemCPUCalculator{},
@@ -183,6 +186,13 @@ func (controller *Controller) shutdownLocked(reason core.ControlReason) bool {
 	for _, failure := range failures {
 		log.Printf("OpenTamer shutdown action failure: %s", failure.Error())
 	}
+	if controller.timeMachine != nil && controller.timeMachineBoostActive {
+		if err := controller.timeMachine.SetTimeMachineBoost(false); err != nil {
+			log.Printf("OpenTamer Time Machine boost restore warning: %v", err)
+		} else {
+			controller.timeMachineBoostActive = false
+		}
+	}
 	controller.saveRuntimeLocked()
 	controller.saveStatsLocked()
 	controller.controlError = recoveryStatus(failures)
@@ -220,7 +230,14 @@ func (controller *Controller) saveStatsLocked() {
 
 func (controller *Controller) saveRuntimeIfDueLocked(now time.Time, immediate bool, periodic bool) {
 	if immediate || (periodic && shouldSaveAt(now, controller.lastRuntimeSaveAt, runtimeSaveInterval)) {
-		controller.saveRuntimeLocked()
+		if controller.timeMachine != nil && controller.timeMachineBoostActive {
+		if err := controller.timeMachine.SetTimeMachineBoost(false); err != nil {
+			log.Printf("OpenTamer Time Machine boost restore warning: %v", err)
+		} else {
+			controller.timeMachineBoostActive = false
+		}
+	}
+	controller.saveRuntimeLocked()
 	}
 }
 

@@ -24,5 +24,6 @@ func NewAdapters() app.Adapters {
 		Priority:     control.NewPriorityController(),
 		Lifecycle:    appkit.NewLifecycleController(appKit),
 		Notifier:     notify.NewUserNotifier(),
+		TimeMachine:  policy.NewTimeMachineBooster(),
 	}
 }
