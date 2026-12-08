@@ -34,6 +34,8 @@ func DefaultConfig() Config {
 			AveragingWindow:         30 * time.Second,
 			CPUGraphWindow:          core.DefaultCPUGraphWindow,
 			WakeGrace:               30 * time.Second,
+			AutoTameThreshold:       25,
+			AutoTameCPUPercent:      15,
 			HighCPUDetectionEnabled: true,
 			HighCPUThreshold:        75,
 			HighCPUDuration:         30 * time.Second,
@@ -70,6 +72,12 @@ func MigrateConfig(in Config) (Config, error) {
 		in.Preferences.GlobalCPUPercent = nil
 	}
 
+	if in.Preferences.AutoTameThreshold <= 0 || math.IsNaN(in.Preferences.AutoTameThreshold) || math.IsInf(in.Preferences.AutoTameThreshold, 0) {
+		in.Preferences.AutoTameThreshold = defaults.Preferences.AutoTameThreshold
+	}
+	if in.Preferences.AutoTameCPUPercent <= 0 || math.IsNaN(in.Preferences.AutoTameCPUPercent) || math.IsInf(in.Preferences.AutoTameCPUPercent, 0) {
+		in.Preferences.AutoTameCPUPercent = defaults.Preferences.AutoTameCPUPercent
+	}
 	if in.Preferences.HighCPUThreshold == 0 {
 		in.Preferences.HighCPUThreshold = defaults.Preferences.HighCPUThreshold
 	}

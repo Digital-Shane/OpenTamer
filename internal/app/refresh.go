@@ -42,7 +42,7 @@ func (controller *Controller) Refresh() {
 		}
 	}
 	var frontmost core.AppID
-	if needsFrontmostApp(cfg.Rules) {
+	if cfg.Preferences.AutoTameEnabled || needsFrontmostApp(cfg.Rules) {
 		var frontErr error
 		frontmost, frontErr = controller.applications.FrontmostAppID()
 		if frontErr != nil {

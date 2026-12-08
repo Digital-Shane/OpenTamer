@@ -109,12 +109,16 @@ func (scheduler *Scheduler) Evaluate(input SchedulerInput) (result SchedulerResu
 		}
 
 		if !ok {
-			result.Actions = append(result.Actions, scheduler.restoreGroupActions(group, runtime, now, core.ControlReasonUserRule, true)...)
-			clearCPULimitRuntime(&appRuntime)
-			appRuntime.Status = core.AppStatusObserved
-			runtime.AppStates[key] = appRuntime
-			result.Statuses[key] = appRuntime.Status
-			continue
+			if autoTameRule, shouldAutoTame := autoTameRuleForGroup(group, samples[key], appRuntime, input, foreground); shouldAutoTame {
+				rule = autoTameRule
+			} else {
+				result.Actions = append(result.Actions, scheduler.restoreGroupActions(group, runtime, now, core.ControlReasonUserRule, true)...)
+				clearCPULimitRuntime(&appRuntime)
+				appRuntime.Status = core.AppStatusObserved
+				runtime.AppStates[key] = appRuntime
+				result.Statuses[key] = appRuntime.Status
+				continue
+			}
 		}
 
 		if rule.PreferEfficiencyCores {
@@ -416,6 +420,41 @@ func ruleAppliesInForeground(rule core.AppRule) bool {
 
 func shouldRestorePriorityInForeground(rule core.AppRule) bool {
 	return rule.Mode != core.RuleModeLowerPriorityInBackground || rule.BackgroundOnly
+}
+
+func autoTameRuleForGroup(group core.AppGroup, sample core.AppCPUSample, appRuntime core.AppControlRuntime, input SchedulerInput, foreground bool) (core.AppRule, bool) {
+	if !input.Preferences.AutoTameEnabled || foreground {
+		return core.AppRule{}, false
+	}
+	if group.Controllability == core.ControllabilityBlocked {
+		return core.AppRule{}, false
+	}
+	if input.Protections.AudioActive {
+		return core.AppRule{}, false
+	}
+	threshold := input.Preferences.AutoTameThreshold
+	if threshold <= 0 {
+		threshold = 25
+	}
+	target := input.Preferences.AutoTameCPUPercent
+	if target <= 0 {
+		target = 15
+	}
+	alreadyAutoTamed := appRuntime.CPULimitTarget > 0 || appRuntime.Status == core.AppStatusPriorityLowered
+	if sample.CPUPercent < threshold && !(alreadyAutoTamed && sample.CPUPercent > target) {
+		return core.AppRule{}, false
+	}
+	mode := core.RuleModeLimitCPUInBackground
+	if !input.Preferences.CPULimiterEnabled {
+		mode = core.RuleModeLowerPriorityInBackground
+	}
+	return core.AppRule{
+		AppID:          group.ID,
+		Mode:           mode,
+		BackgroundOnly: true,
+		CPUPercent:     &target,
+		ProtectAudio:   true,
+	}, true
 }
 
 func policyRestoresManagement(policy core.SystemPolicyState) (core.ControlReason, bool) {

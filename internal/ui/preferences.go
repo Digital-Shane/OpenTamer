@@ -41,6 +41,9 @@ const (
 	PreferenceWakeGrace                     PreferenceField = "wakeGrace"
 	PreferenceDisableWhenACBatteryAbove     PreferenceField = "disableWhenACBatteryAbove"
 	PreferenceDisableWhenUserIdleLongerThan PreferenceField = "disableWhenUserIdleLongerThan"
+	PreferenceAutoTameEnabled               PreferenceField = "autoTameEnabled"
+	PreferenceAutoTameThreshold             PreferenceField = "autoTameThreshold"
+	PreferenceAutoTameCPUPercent            PreferenceField = "autoTameCPUPercent"
 	PreferenceHighCPUDetectionEnabled       PreferenceField = "highCPUDetectionEnabled"
 	PreferenceHighCPUThreshold              PreferenceField = "highCPUThreshold"
 	PreferenceHighCPUDuration               PreferenceField = "highCPUDuration"
@@ -119,6 +122,8 @@ func setBoolPreference(preferences *core.GlobalPreferences, field PreferenceFiel
 		preferences.ShowMenuBarIcon = value
 	case PreferenceHighCPUDetectionEnabled:
 		preferences.HighCPUDetectionEnabled = value
+	case PreferenceAutoTameEnabled:
+		preferences.AutoTameEnabled = value
 	default:
 		return fmt.Errorf("unsupported boolean preference %q", field)
 	}
@@ -175,6 +180,16 @@ func setFloatPreference(preferences *core.GlobalPreferences, field PreferenceFie
 			return fmt.Errorf("high CPU threshold must be positive")
 		}
 		preferences.HighCPUThreshold = value
+	case PreferenceAutoTameThreshold:
+		if value <= 0 || math.IsNaN(value) || math.IsInf(value, 0) {
+			return fmt.Errorf("auto-tame threshold must be positive")
+		}
+		preferences.AutoTameThreshold = value
+	case PreferenceAutoTameCPUPercent:
+		if value < 1 || value > 100 || math.IsNaN(value) || math.IsInf(value, 0) {
+			return fmt.Errorf("auto-tame CPU limit must be between 1 and 100")
+		}
+		preferences.AutoTameCPUPercent = value
 	case PreferenceDisableWhenACBatteryAbove:
 		if value <= 0 || value > 100 {
 			return fmt.Errorf("AC battery threshold must be between 0 and 100")
