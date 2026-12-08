@@ -5,6 +5,7 @@
 #import <IOKit/ps/IOPSKeys.h>
 #import <stdlib.h>
 #import <string.h>
+#import <sys/sysctl.h>
 
 #import "system_policy_bridge.h"
 
@@ -124,12 +125,42 @@ static uint64_t OpenTamerCopyIdleNanoseconds(void) {
     return nanoseconds;
 }
 
+static int OpenTamerCopyThermalLevel(void) {
+    switch (NSProcessInfo.processInfo.thermalState) {
+        case NSProcessInfoThermalStateFair:
+            return 1;
+        case NSProcessInfoThermalStateSerious:
+            return 2;
+        case NSProcessInfoThermalStateCritical:
+            return 3;
+        default:
+            return 0;
+    }
+}
+
+static int OpenTamerCopyMemoryPressureLevel(void) {
+    int level = 1;
+    size_t size = sizeof(level);
+    if (sysctlbyname("kern.memorystatus_vm_pressure_level", &level, &size, NULL, 0) != 0) {
+        return 0;
+    }
+    if (level >= 4) {
+        return 2;
+    }
+    if (level >= 2) {
+        return 1;
+    }
+    return 0;
+}
+
 char *OpenTamerCopySystemPolicyJSON(void) {
     @autoreleasepool {
         OpenTamerInstallWakeObserver();
         NSMutableDictionary *state = [NSMutableDictionary dictionary];
         state[@"onACPower"] = @NO;
         state[@"userIdleNanoseconds"] = @(OpenTamerCopyIdleNanoseconds());
+        state[@"thermalLevel"] = @(OpenTamerCopyThermalLevel());
+        state[@"memoryPressureLevel"] = @(OpenTamerCopyMemoryPressureLevel());
         uint64_t lastWake = OpenTamerCopyLastWakeNanoseconds();
         if (lastWake > 0) {
             state[@"lastWakeUnixNanoseconds"] = @(lastWake);

@@ -472,6 +472,13 @@ func EvaluateSystemPolicy(preferences core.GlobalPreferences, observed core.Syst
 		state.BlockReason = core.ControlReasonIdlePolicy
 		return state
 	}
+	if preferences.ReactiveThermalThrottling &&
+		state.ThermalLevel == 0 &&
+		state.MemoryPressureLevel == 0 {
+		state.ManagementBlocked = true
+		state.BlockReason = core.ControlReasonThermalPolicy
+		return state
+	}
 	return state
 }
 

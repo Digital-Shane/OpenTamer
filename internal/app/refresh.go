@@ -251,6 +251,7 @@ func needsSystemPolicy(cfg config.Config) bool {
 	preferences := cfg.Preferences
 	return preferences.DisableWhenACBatteryAbove != nil ||
 		preferences.DisableWhenUserIdleLongerThan > 0 ||
+		preferences.ReactiveThermalThrottling ||
 		preferences.WakeGrace > 0
 }
 
