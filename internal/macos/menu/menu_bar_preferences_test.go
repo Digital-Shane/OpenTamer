@@ -42,6 +42,7 @@ func TestPreferencesMenuExposesExpectedConfigKeys(t *testing.T) {
 		"highCPUCooldown",
 		"highCPUDuration",
 		"highCPUThreshold",
+		"reactiveThermalThrottling",
 		"showMenuBarIcon",
 		"statsInterval",
 		"theme",
