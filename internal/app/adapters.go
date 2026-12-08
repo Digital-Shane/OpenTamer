@@ -13,6 +13,11 @@ type ApplicationObserver interface {
 	FrontmostAppID() (core.AppID, error)
 }
 
+// AppActivationNotifier optionally emits coalesced signals when the frontmost app changes.
+type AppActivationNotifier interface {
+	ActivationEvents() <-chan struct{}
+}
+
 type ProcessEnumerator interface {
 	Processes() ([]core.ProcessRef, error)
 }
