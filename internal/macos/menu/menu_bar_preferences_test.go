@@ -45,6 +45,7 @@ func TestPreferencesMenuExposesExpectedConfigKeys(t *testing.T) {
 		"showMenuBarIcon",
 		"statsInterval",
 		"theme",
+		"timeMachineBoost",
 		"topProcessesSort",
 		"wakeGrace",
 	}

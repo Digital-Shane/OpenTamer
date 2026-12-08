@@ -41,6 +41,7 @@ const (
 	PreferenceWakeGrace                     PreferenceField = "wakeGrace"
 	PreferenceDisableWhenACBatteryAbove     PreferenceField = "disableWhenACBatteryAbove"
 	PreferenceDisableWhenUserIdleLongerThan PreferenceField = "disableWhenUserIdleLongerThan"
+	PreferenceTimeMachineBoost              PreferenceField = "timeMachineBoost"
 	PreferenceHighCPUDetectionEnabled       PreferenceField = "highCPUDetectionEnabled"
 	PreferenceHighCPUThreshold              PreferenceField = "highCPUThreshold"
 	PreferenceHighCPUDuration               PreferenceField = "highCPUDuration"
@@ -119,6 +120,8 @@ func setBoolPreference(preferences *core.GlobalPreferences, field PreferenceFiel
 		preferences.ShowMenuBarIcon = value
 	case PreferenceHighCPUDetectionEnabled:
 		preferences.HighCPUDetectionEnabled = value
+	case PreferenceTimeMachineBoost:
+		preferences.TimeMachineBoost = value
 	default:
 		return fmt.Errorf("unsupported boolean preference %q", field)
 	}

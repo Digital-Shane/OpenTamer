@@ -26,6 +26,11 @@ type AudioActivityObserver interface {
 	AudioActive() (bool, error)
 }
 
+// TimeMachineBooster optionally lifts macOS low-priority I/O throttling during backups.
+type TimeMachineBooster interface {
+	SetTimeMachineBoost(enabled bool) error
+}
+
 type Adapters struct {
 	Applications ApplicationObserver
 	Processes    ProcessEnumerator
@@ -36,6 +41,7 @@ type Adapters struct {
 	Priority     PriorityController
 	Lifecycle    LifecycleController
 	Notifier     Notifier
+	TimeMachine  TimeMachineBooster
 }
 
 func (adapters Adapters) Validate() error {

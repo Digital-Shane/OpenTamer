@@ -1759,6 +1759,7 @@ static NSColor *OpenTamerGraphColor(NSUInteger index) {
     [generalMenu addItem:[self launchAtLoginItem]];
     [generalMenu addItem:[self boolPreferenceItemWithTitle:@"Show Menu Icon" key:@"showMenuBarIcon" fallback:[self showMenuBarIcon]]];
     [generalMenu addItem:[self boolPreferenceItemWithTitle:@"Aggregate By Name" key:@"aggregateByName" fallback:YES]];
+    [generalMenu addItem:[self boolPreferenceItemWithTitle:@"Time Machine Boost" key:@"timeMachineBoost" fallback:NO]];
     [self addStringPreferenceWithTitle:@"CPU Display"
                                     key:@"cpuDisplayMode"
                                fallback:@"per_core_process"
