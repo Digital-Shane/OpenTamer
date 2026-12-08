@@ -113,6 +113,8 @@ func NewController(store config.Store, updater MenuBarUpdater, adapters Adapters
 	}, nil
 }
 
+const activationRefreshCooldown = 500 * time.Millisecond
+
 func (controller *Controller) Start(ctx context.Context) {
 	controller.Refresh()
 
@@ -124,14 +126,47 @@ func (controller *Controller) Start(ctx context.Context) {
 	go func() {
 		ticker := time.NewTicker(controller.refreshInterval())
 		defer ticker.Stop()
+
+		lastRefresh := time.Now()
+		var debounceTimer *time.Timer
+		var debounceCh <-chan time.Time
+		defer func() {
+			if debounceTimer != nil {
+				debounceTimer.Stop()
+			}
+		}()
+
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
+				if debounceTimer != nil {
+					debounceTimer.Stop()
+					debounceTimer = nil
+					debounceCh = nil
+				}
 				controller.Refresh()
+				lastRefresh = time.Now()
 			case <-activationEvents:
+				elapsed := time.Since(lastRefresh)
+				if elapsed >= activationRefreshCooldown {
+					if debounceTimer != nil {
+						debounceTimer.Stop()
+						debounceTimer = nil
+						debounceCh = nil
+					}
+					controller.Refresh()
+					lastRefresh = time.Now()
+				} else if debounceTimer == nil {
+					debounceTimer = time.NewTimer(activationRefreshCooldown - elapsed)
+					debounceCh = debounceTimer.C
+				}
+			case <-debounceCh:
+				debounceTimer = nil
+				debounceCh = nil
 				controller.Refresh()
+				lastRefresh = time.Now()
 			}
 		}
 	}()
