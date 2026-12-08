@@ -1759,6 +1759,7 @@ static NSColor *OpenTamerGraphColor(NSUInteger index) {
     [generalMenu addItem:[self launchAtLoginItem]];
     [generalMenu addItem:[self boolPreferenceItemWithTitle:@"Show Menu Icon" key:@"showMenuBarIcon" fallback:[self showMenuBarIcon]]];
     [generalMenu addItem:[self boolPreferenceItemWithTitle:@"Aggregate By Name" key:@"aggregateByName" fallback:YES]];
+    [generalMenu addItem:[self boolPreferenceItemWithTitle:@"Auto-Tame Background Hogs" key:@"autoTameEnabled" fallback:NO]];
     [self addStringPreferenceWithTitle:@"CPU Display"
                                     key:@"cpuDisplayMode"
                                fallback:@"per_core_process"

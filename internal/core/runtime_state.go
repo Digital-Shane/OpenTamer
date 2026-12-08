@@ -31,6 +31,7 @@ const (
 	ControlReasonPolicyBlocked     ControlReason = "policy_blocked"
 	ControlReasonPowerPolicy       ControlReason = "power_policy"
 	ControlReasonIdlePolicy        ControlReason = "idle_policy"
+	ControlReasonAutoTame          ControlReason = "auto_tame"
 	ControlReasonAudioProtection   ControlReason = "audio_protection"
 	ControlReasonBrowserProtection ControlReason = "browser_protection"
 	ControlReasonLaunchGrace       ControlReason = "launch_grace"

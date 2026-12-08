@@ -32,6 +32,7 @@ func TestPreferencesMenuExposesExpectedConfigKeys(t *testing.T) {
 
 	expected := []string{
 		"aggregateByName",
+		"autoTameEnabled",
 		"averagingWindow",
 		"cpuDisplayMode",
 		"cpuGraphWindow",

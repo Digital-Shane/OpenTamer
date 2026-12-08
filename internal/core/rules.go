@@ -139,6 +139,9 @@ type GlobalPreferences struct {
 	WakeGrace                     time.Duration `json:"wakeGrace"`
 	DisableWhenACBatteryAbove     *float64      `json:"disableWhenACBatteryAbove,omitempty"`
 	DisableWhenUserIdleLongerThan time.Duration `json:"disableWhenUserIdleLongerThan,omitempty"`
+	AutoTameEnabled               bool          `json:"autoTameEnabled,omitempty"`
+	AutoTameThreshold             float64       `json:"autoTameThreshold,omitempty"`
+	AutoTameCPUPercent            float64       `json:"autoTameCPUPercent,omitempty"`
 	HighCPUDetectionEnabled       bool          `json:"highCPUDetectionEnabled"`
 	HighCPUThreshold              float64       `json:"highCPUThreshold"`
 	HighCPUDuration               time.Duration `json:"highCPUDuration"`
